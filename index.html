@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>茶園專業食農語音導覽 (雙語版)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        const baseColor = '#EFF4F2'; 
+
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        neu: {
+                            base: baseColor,
+                            dark: '#cdd3d1',
+                            light: '#ffffff',
+                        },
+                        tea: {
+                            600: '#16a34a',
+                            800: '#166534',
+                        },
+                        amber: {
+                            500: '#f59e0b',
+                        },
+                        hakka: {
+                            500: '#c026d3', // 客家花布意象的紫紅色
+                        }
+                    },
+                    boxShadow: {
+                        'neu-out': `8px 8px 16px #cdd3d1, -8px -8px 16px #ffffff`,
+                        'neu-out-sm': `4px 4px 8px #cdd3d1, -4px -4px 8px #ffffff`,
+                        'neu-in': `inset 6px 6px 12px #cdd3d1, inset -6px -6px 12px #ffffff`,
+                    },
+                    borderRadius: {
+                        'xl': '1rem',
+                        '2xl': '1.5rem',
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent; 
+            margin: 10px 0;
+        }
+        input[type=range]:focus { outline: none; }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 12px;
+            cursor: pointer;
+            border-radius: 6px;
+            background: #EFF4F2;
+            box-shadow: inset 3px 3px 6px #cdd3d1, inset -3px -3px 6px #ffffff;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            border: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: #EFF4F2;
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -6px;
+            box-shadow: 4px 4px 8px #cdd3d1, -4px -4px 8px #ffffff;
+            border: 2px solid #16a34a;
+        }
+        .recording-dot {
+            height: 12px;
+            width: 12px;
+            background-color: #ef4444;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 10px #ef4444;
+        }
+        /* 語言切換按鈕的 Active 狀態 */
+        .lang-active {
+            background-color: #EFF4F2;
+            box-shadow: inset 4px 4px 8px #cdd3d1, inset -4px -4px 8px #ffffff; /* neu-in */
+            color: #166534;
+            font-weight: bold;
+        }
+        .lang-inactive {
+            background-color: #EFF4F2;
+            box-shadow: 4px 4px 8px #cdd3d1, -4px -4px 8px #ffffff; /* neu-out */
+            color: #9ca3af;
+        }
+    </style>
+</head>
+<body class="bg-neu-base text-gray-700 font-sans min-h-screen pb-10 transition-colors duration-300">
+
+    <header class="bg-neu-base p-4 shadow-neu-out-sm sticky top-0 z-50 rounded-b-2xl mx-2 mt-2">
+        <div class="max-w-md mx-auto flex items-center justify-center">
+            <h1 class="text-xl font-bold tracking-wider flex items-center gap-2 text-tea-800">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-tea-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                食農語音導覽 (雙語版)
+            </h1>
+        </div>
+    </header>
+
+    <main class="max-w-md mx-auto p-6 space-y-8 mt-4">
+
+        <section class="bg-neu-base rounded-3xl shadow-neu-out p-6 md:p-8">
+            <h2 class="text-lg font-bold text-tea-800 mb-6 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="p-2 rounded-full shadow-neu-out-sm bg-neu-base">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-tea-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                    </div>
+                    <span>導覽對象</span>
+                </div>
+                
+                <div class="flex bg-neu-base rounded-xl p-1 shadow-neu-out-sm">
+                    <button id="btnMandarin" onclick="setLanguage('mandarin')" class="px-3 py-1 text-xs rounded-lg transition-all lang-active">華語</button>
+                    <button id="btnHakka" onclick="setLanguage('hakka')" class="px-3 py-1 text-xs rounded-lg transition-all lang-inactive">客語</button>
+                </div>
+            </h2>
+            
+            <div class="space-y-6">
+                <div>
+                    <input type="text" id="targetInput" placeholder="輸入名稱 (例如: 碧螺春、藍鵲...)" 
+                        class="w-full px-6 py-4 bg-neu-base border-0 rounded-2xl shadow-neu-in focus:outline-none text-gray-700 font-medium placeholder-gray-400 transition-all text-lg">
+                </div>
+
+                <button onclick="generateProfessionalScript()" 
+                    class="w-full bg-neu-base text-tea-800 font-bold py-4 rounded-2xl shadow-neu-out hover:shadow-neu-out-sm active:shadow-neu-in active:scale-[0.98] transition-all duration-200 flex justify-center items-center gap-2 text-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-tea-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                    </svg>
+                    生成文案
+                </button>
+            </div>
+
+            <div class="mt-8">
+                <label class="block text-sm font-bold text-gray-600 mb-3 ml-1 flex justify-between">
+                    <span>導覽講稿內容</span>
+                    <span id="langIndicator" class="text-xs font-bold text-tea-600">華語模式</span>
+                </label>
+                <textarea id="resultText" rows="6" 
+                    class="w-full px-6 py-5 bg-neu-base border-0 rounded-2xl shadow-neu-in text-gray-700 leading-relaxed focus:outline-none resize-none placeholder-gray-400 transition-all text-justify"
+                    placeholder="講稿將顯示於此..."></textarea>
+            </div>
+        </section>
+
+        <section class="bg-neu-base rounded-3xl shadow-neu-out p-6 md:p-8 relative overflow-hidden">
+            <div id="recordingOverlay" class="hidden absolute inset-0 bg-neu-base/90 z-10 flex flex-col items-center justify-center space-y-4">
+                <div class="animate-pulse-slow text-red-500 font-bold text-xl flex items-center gap-2">
+                    <span class="recording-dot animate-ping"></span>
+                    錄音中...
+                </div>
+                <p class="text-sm text-gray-500 px-8 text-center">語音播放完畢後將自動停止並下載</p>
+            </div>
+
+            <h2 class="text-lg font-bold text-tea-800 mb-6 flex items-center gap-2">
+                <div class="p-2 rounded-full shadow-neu-out-sm bg-neu-base">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    </svg>
+                </div>
+                語音控制與下載
+            </h2>
+
+            <div class="space-y-6 mb-8">
+                <select id="voiceSelect" class="w-full px-6 py-3 bg-neu-base border-0 rounded-2xl shadow-neu-in outline-none text-gray-700 appearance-none cursor-pointer">
+                    <option value="">正在載入語音...</option>
+                </select>
+                
+                <div id="hakkaWarning" class="hidden text-xs text-hakka-500 text-center bg-gray-100 p-2 rounded-lg">
+                    ※ 提示：若您的裝置無客語語音包，將使用華語朗讀客語漢字。
+                </div>
+
+                <div class="grid grid-cols-2 gap-8">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-3 flex justify-between ml-1">
+                            <span>語速</span> <span id="rateValue" class="text-tea-600 font-bold">1.0</span>
+                        </label>
+                        <input type="range" id="rate" min="0.7" max="1.5" value="1" step="0.1">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-3 flex justify-between ml-1">
+                            <span>音調</span> <span id="pitchValue" class="text-tea-600 font-bold">1.0</span>
+                        </label>
+                        <input type="range" id="pitch" min="0.5" max="1.5" value="1" step="0.1">
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-4 mb-6">
+                <button onclick="playSpeech()" class="bg-neu-base text-amber-500 font-bold py-4 rounded-2xl shadow-neu-out hover:shadow-neu-out-sm active:shadow-neu-in active:scale-[0.98] transition-all flex justify-center items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" fill="currentColor" />
+                    </svg>
+                </button>
+                <button onclick="pauseSpeech()" class="bg-neu-base text-gray-600 font-bold py-4 rounded-2xl shadow-neu-out hover:shadow-neu-out-sm active:shadow-neu-in active:scale-[0.98] transition-all flex justify-center items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </button>
+                <button onclick="stopSpeech()" class="bg-neu-base text-red-500 font-bold py-4 rounded-2xl shadow-neu-out hover:shadow-neu-out-sm active:shadow-neu-in active:scale-[0.98] transition-all flex justify-center items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="relative group">
+                <button onclick="startRecordingAndDownload()" 
+                    class="w-full bg-neu-base text-gray-700 font-bold py-4 rounded-2xl shadow-neu-out hover:shadow-neu-out-sm active:shadow-neu-in active:scale-[0.98] transition-all duration-200 flex justify-center items-center gap-2 border border-transparent hover:border-tea-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-600 group-hover:text-tea-600 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    錄製並下載音檔
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <footer class="text-center text-tea-800 text-sm p-6 opacity-60">
+        © 2025 茶園語音導覽 (雙語支援)
+    </footer>
+
+    <script>
+        // --- 設定狀態 ---
+        let currentLang = 'mandarin'; // 預設華語
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            
+            const btnMandarin = document.getElementById('btnMandarin');
+            const btnHakka = document.getElementById('btnHakka');
+            const langIndicator = document.getElementById('langIndicator');
+            const hakkaWarning = document.getElementById('hakkaWarning');
+
+            if (lang === 'mandarin') {
+                btnMandarin.className = 'px-3 py-1 text-xs rounded-lg transition-all lang-active';
+                btnHakka.className = 'px-3 py-1 text-xs rounded-lg transition-all lang-inactive';
+                langIndicator.textContent = "華語模式";
+                langIndicator.className = "text-xs font-bold text-tea-600";
+                hakkaWarning.classList.add('hidden');
+            } else {
+                btnMandarin.className = 'px-3 py-1 text-xs rounded-lg transition-all lang-inactive';
+                btnHakka.className = 'px-3 py-1 text-xs rounded-lg transition-all lang-active';
+                langIndicator.textContent = "客語模式";
+                langIndicator.className = "text-xs font-bold text-hakka-500";
+                hakkaWarning.classList.remove('hidden');
+            }
+            
+            // 切換語言後，重新生成（如果有文字）或清空
+            const input = document.getElementById('targetInput').value;
+            if(input) generateProfessionalScript();
+        }
+
+        // --- 核心：雙語專業導覽資料庫 ---
+        // 客語版使用「客語漢字」，讓即使是華語語音唸出來，也有客家文法結構
+        
+        const knowledgeBase = {
+            "碧螺春": {
+                mandarin: "各位貴賓大家好，歡迎來到三峽有機茶園。現在我們所在的區域，種植的是三峽最負盛名的「碧螺春」。不同於一般的綠茶，三峽碧螺春屬於「不發酵茶」，採用一心二葉的嫩芽，並在清明節氣前後以手工採摘。請各位仔細看，它的茶葉外觀呈現螺旋狀，帶有豐富的白毫，就像蜜蜂的腿一樣。沖泡後，您可以聞到獨特的「綠豆香」與「海苔香」，口感鮮甜回甘，富含豐富的兒茶素，是追求健康與抗氧化的最佳選擇。",
+                hakka: "各位鄉親大家好，歡迎來到三峽有機茶園。這下恩這搭種个茶，係三峽最有名个「碧螺春」。這碧螺春同普通个綠茶無共樣，係「無發酵个茶」，全部係用一心二葉个嫩芽，在清明節前後用手採个。請大家詳細看，這茶葉个樣仔捲捲，有盡多白毛，就像蜜蜂个腳樣。食茶个時節，你會聞到特別个「綠豆香」同「海苔香」，喉韻當好，兒茶素盡多，對身體健康當有幫助。"
+            },
+            "蜜香紅茶": {
+                mandarin: "接下來要介紹的是深受女性喜愛的「蜜香紅茶」。這款茶的誕生，其實是一場大自然的美麗意外。請大家找找看，茶園裡是否有一種綠色的小昆蟲？它叫做「小綠葉蟬」。當茶樹被小綠葉蟬叮咬後，植物為了自我保護會分泌特殊的化學物質，經過發酵與烘焙，就轉化成了迷人的蜂蜜香氣。我們的蜜香紅茶完全不使用農藥，因為有了小綠葉蟬的幫忙，才能成就這杯帶有天然蜜香、茶湯呈現琥珀色的頂級紅茶。",
+                hakka: "續下來愛介紹个，係細妹仔盡愛食个「蜜香紅茶」。這茶个由來，其實係大自然个意外。大家試看啊找看啊，茶園肚有無一種青色个細蟲仔？該就係「小綠葉蟬」。茶樹分佢咬過後，會分泌一種特殊个味緒，經過發酵同烘焙，就會變做迷人个蜂蜜香。恩个蜜香紅茶完全無用農藥，因為有這小綠葉蟬个幫手，正做得做出這有天然蜜香、茶湯像琥珀色樣个頂級紅茶。"
+            },
+            "穿山甲": {
+                mandarin: "各位朋友，如果您運氣好，在我們茶園的邊坡可能會發現這種神秘的生物——「穿山甲」。它是台灣特有亞種，更是我們有機環境的最佳指標，因為穿山甲只生活在無農藥污染的土地上。它們生性害羞，主要以螞蟻和白蟻為食，被稱為「森林的衛士」。請注意看它身上的鱗片，這是由角質化的毛髮構成的。如果您有幸遇到它，請保持安靜距離觀察，不要打擾這位珍貴的夜行性嬌客喔！",
+                hakka: "各位鄉親，係講運氣好，在恩茶園个壁壢角可能會看著一種神秘个動物，喊做「鯪鯉」，也就係穿山甲。佢係台灣特有个，也係恩環境無污染个證明，因為穿山甲單淨生活在無農藥个土地項。佢盡得人惜，膽膽，主要食螞蟻同白蟻，係「森林个衛士」。請大家看佢身上个鱗片，該係角質化个毛做个。係講有看著佢，請恬恬仔看，莫吵著這珍貴个夜行性朋友喔！"
+            },
+            "藍鵲": {
+                mandarin: "請大家抬頭看看天空或樹梢，那道掠過的藍色身影，就是台灣的國鳥——「台灣藍鵲」。它們擁有鮮豔的藍色羽毛、紅色的嘴喙以及黑色的頭部，尾羽特別修長，飛行時成群結隊，呈現「長尾陣」的隊形，非常壯觀。台灣藍鵲具有強烈的護巢行為，如果你在繁殖季靠近它們的巢穴，可能會遭到它們的驅趕。在我們茶園看到藍鵲，象徵著這裡的生態鏈非常完整，提供了它們充足的食物來源。",
+                hakka: "請大家昂頭看天頂抑係樹尾，該飛過个藍色影仔，就係台灣个國鳥——「長尾山娘」，也就係台灣藍鵲。佢有個盡靚个藍色羽毛、紅色个嘴同黑色个頭，尾特別長，飛个時節歸群結隊，像「長尾陣」樣，盡壯觀。長尾山娘當會保護厥竇，係講在繁殖季節偎近厥竇，可能會分佢趕。在恩茶園看著佢，代表這搭个生態當完整，有好食个東西分佢生存。"
+            },
+            "木瓜": {
+                mandarin: "除了茶葉，我們農場也利用茶樹間的空地進行立體種植，比如各位眼前的「紅肉木瓜」。我們採用網室栽培與有機肥管理，讓木瓜在樹上自然熟成（俗稱「在欉紅」）。這樣的木瓜，果肉呈現鮮豔的橘紅色，口感軟糯多汁，甜度非常高。木瓜富含木瓜酵素和維生素A、C，對於幫助消化非常有幫助。大家等等在品茶之後，不妨也來嚐嚐我們自豪的有機木瓜，感受土地的鮮甜。",
+                hakka: "除了茶葉，恩農場也利用茶樹中間个空地來種別个東西，像大家面前个「紅肉木瓜」。恩用網室栽培同有機肥，分木瓜在樹上自然紅（喊做「在欉紅」）。恁樣个木瓜，肉色紅紅，食起來軟軟水水，甜度當高。木瓜有盡多酵素同維生素，對消化當有幫助。大家等下食茶過後，做下也來食看啊恩个有機木瓜，感受土地个鮮甜味。"
+            },
+            "茶園": {
+                mandarin: "歡迎蒞臨我們的有機茶園。這裡不只生產茶葉，更是一個完整的生態系統。大家腳下踩的土壤，我們採用草生栽培，不使用除草劑，讓雜草幫助保持土壤濕度並提供昆蟲棲息。這種與自然共存的農法，雖然產量較少且人工成本高，但能確保每一片茶葉都沒有農藥殘留。您在這裡深呼吸，聞到的不只是茶香，更是土地與青草混合的芬多精。希望大家能透過今天的導覽，體會到友善大地的重要性。",
+                hakka: "歡迎來到恩个有機茶園。這搭毋單淨出產茶葉，還係一個完整个生態系統。大家腳下踏个泥肉，恩用草生栽培，無用除草劑，分雜草幫手保持泥肉濕度，分蟲仔有位好住。這種同大自然共存个做法，雖然收成較少、人工較貴，毋過做得保證每一片茶葉都無農藥。你在這深呼吸，聞著个毋單淨係茶香，還有土地同青草个芬多精。希望大家透過今晡日个導覽，體會著友善大地个重要。"
+            }
+        };
+
+        const fallbackTemplates = {
+            mandarin: "各位貴賓，現在為大家介紹的是「{name}」。在我們這片堅持友善耕作的園區中，{name}扮演著獨特的角色。我們透過順應節氣的種植與管理方式，讓它能展現出最自然的樣貌。希望透過今天的觀察與接觸，大家能對它有更深一層的認識。",
+            hakka: "各位鄉親，這下為大家介紹个係「{name}」。在恩這片堅持友善耕作个園區肚，{name}扮演當重要个角色。恩透過順應節氣个種植同管理方式，分佢做得展現出最自然个樣仔。希望透過今晡日个觀察，大家對佢有較深个認識。"
+        };
+
+        // --- 功能實作 ---
+
+        function generateProfessionalScript() {
+            const input = document.getElementById('targetInput').value.trim();
+            const resultBox = document.getElementById('resultText');
+
+            if (!input) {
+                if(document.activeElement.id !== 'btnMandarin' && document.activeElement.id !== 'btnHakka') {
+                    alert('請輸入想要導覽的對象名稱！');
+                }
+                return;
+            }
+
+            let script = "";
+            let matchFound = false;
+
+            // 模糊比對
+            for (const key in knowledgeBase) {
+                if (input.includes(key)) {
+                    // 根據目前語言選擇對應文案
+                    script = knowledgeBase[key][currentLang];
+                    matchFound = true;
+                    break;
+                }
+            }
+
+            if (!matchFound) {
+                const template = fallbackTemplates[currentLang];
+                script = template.replace(/{name}/g, input);
+            }
+
+            resultBox.value = script;
+            resultBox.classList.add('bg-tea-50');
+            setTimeout(() => resultBox.classList.remove('bg-tea-50'), 300);
+        }
+
+        // --- 語音播放與錄製功能 ---
+        const synth = window.speechSynthesis;
+        const voiceSelect = document.getElementById('voiceSelect');
+        const rateInput = document.getElementById('rate');
+        const pitchInput = document.getElementById('pitch');
+        let voices = [];
+        let mediaRecorder;
+        let audioChunks = [];
+
+        function populateVoiceList() {
+            voices = synth.getVoices();
+            // 過濾華語或客語相關語音 (zh-TW, zh-HK, zh-CN, hak)
+            const availableVoices = voices.filter(voice => 
+                voice.lang.includes('zh') || 
+                voice.lang.includes('TW') || 
+                voice.lang.includes('CN') ||
+                voice.lang.includes('hak') // 嘗試捕捉罕見的客語代碼
+            );
+            
+            voiceSelect.innerHTML = '';
+            if(availableVoices.length === 0) {
+                const option = document.createElement('option');
+                option.textContent = "未偵測到中文語音";
+                voiceSelect.appendChild(option);
+                return;
+            }
+
+            availableVoices.forEach((voice) => {
+                const option = document.createElement('option');
+                option.textContent = `${voice.name} (${voice.lang})`;
+                option.setAttribute('data-name', voice.name);
+                voiceSelect.appendChild(option);
+            });
+        }
+
+        populateVoiceList();
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = populateVoiceList;
+        }
+
+        rateInput.oninput = () => document.getElementById('rateValue').textContent = rateInput.value;
+        pitchInput.oninput = () => document.getElementById('pitchValue').textContent = pitchInput.value;
+
+        // 一般播放
+        function playSpeech() {
+            const text = document.getElementById('resultText').value;
+            if (!text) { alert('請先生成講稿！'); return; }
+            if (synth.paused) { synth.resume(); return; }
+            if (synth.speaking) { synth.cancel(); }
+            
+            speakText(text);
+        }
+
+        // 核心發音函式
+        function speakText(text, onEndCallback) {
+            const utterThis = new SpeechSynthesisUtterance(text);
+            const selectedName = voiceSelect.selectedOptions[0]?.getAttribute('data-name');
+            if(selectedName) {
+                const selectedVoice = voices.find(v => v.name === selectedName);
+                if(selectedVoice) utterThis.voice = selectedVoice;
+            }
+            utterThis.rate = rateInput.value;
+            utterThis.pitch = pitchInput.value;
+            
+            if (onEndCallback) {
+                utterThis.onend = onEndCallback;
+            }
+
+            synth.speak(utterThis);
+        }
+
+        function pauseSpeech() { if(synth.speaking) synth.pause(); }
+        function stopSpeech() { synth.cancel(); }
+
+        // --- 錄製與下載核心邏輯 (Tab Capture) ---
+        async function startRecordingAndDownload() {
+            const text = document.getElementById('resultText').value;
+            if (!text) {
+                alert('請先生成導覽講稿，才能進行錄製！');
+                return;
+            }
+
+            const confirmMsg = "【重要步驟說明】\n\n1. 瀏覽器將跳出分享視窗。\n2. 請選擇「分頁 (Tab)」標籤。\n3. 選擇「目前的網頁」。\n4. 務必勾選左下角的「同時分享分頁音訊」。\n\n準備好了嗎？";
+            if (!confirm(confirmMsg)) return;
+
+            try {
+                const stream = await navigator.mediaDevices.getDisplayMedia({
+                    video: true, 
+                    audio: true,
+                    preferCurrentTab: true 
+                });
+
+                const audioTrack = stream.getAudioTracks()[0];
+                if (!audioTrack) {
+                    alert("錄製失敗：您沒有勾選「分享音訊」。請重新嘗試。");
+                    stream.getTracks().forEach(track => track.stop());
+                    return;
+                }
+
+                const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') 
+                                 ? 'audio/webm;codecs=opus' : 'audio/webm';
+                mediaRecorder = new MediaRecorder(stream, { mimeType });
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = event => {
+                    if (event.data.size > 0) {
+                        audioChunks.push(event.data);
+                    }
+                };
+
+                mediaRecorder.onstop = () => {
+                    stream.getTracks().forEach(track => track.stop());
+                    document.getElementById('recordingOverlay').classList.add('hidden');
+
+                    const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.style.display = 'none';
+                    a.href = url;
+                    
+                    const timestamp = new Date().toISOString().slice(0,19).replace(/[-T:]/g,"");
+                    // 根據語言設定檔名
+                    const langTag = currentLang === 'hakka' ? '客語' : '華語';
+                    a.download = `茶園導覽_${langTag}_${timestamp}.webm`;
+                    
+                    document.body.appendChild(a);
+                    a.click();
+                    
+                    setTimeout(() => {
+                        document.body.removeChild(a);
+                        window.URL.revokeObjectURL(url);
+                        alert('錄製完成！檔案已下載。');
+                    }, 100);
+                };
+
+                mediaRecorder.start();
+                document.getElementById('recordingOverlay').classList.remove('hidden');
+
+                setTimeout(() => {
+                    speakText(text, () => {
+                        if (mediaRecorder.state !== 'inactive') {
+                            mediaRecorder.stop();
+                        }
+                    });
+                }, 500);
+
+            } catch (err) {
+                console.error("Error: " + err);
+                alert("錄製已取消或發生錯誤。");
+                document.getElementById('recordingOverlay').classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
